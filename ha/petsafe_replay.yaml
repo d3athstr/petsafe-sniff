@@ -49,3 +49,71 @@ automation:
         to: "off"
     action:
       - service: rest_command.petsafe_sniff_off
+
+  # Watchdog — fires a critical push when the CC1101 replay device is offline
+  # AND the door is expected to be open. Silent when door is locked (no one cares).
+  # "offline" = binary_sensor.petsafe_sniff_online in off/unavailable for >3 min.
+  - alias: "Doggie Door: CC1101 offline while door should be open"
+    id: petsafe_sniff_offline_alert
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.petsafe_sniff_online
+        to: "off"
+        for:
+          minutes: 3
+      - platform: state
+        entity_id: binary_sensor.petsafe_sniff_online
+        to: "unavailable"
+        for:
+          minutes: 3
+    condition:
+      - condition: state
+        entity_id: switch.doggie_door_1
+        state: "on"
+    action:
+      - service: notify.mobile_app_don_s_16
+        data:
+          message: >
+            ⚠️ petsafe-sniff (petsafe-sniff.local) unreachable while switch.doggie_door_1 is ON.
+            The whole setup is on UPS, so if this is a power event the PetSafe door has
+            FAILED SECURE — physical button reset at the door is required (powering the
+            transmitter back up alone will NOT re-open it). Check power at the door, then
+            press the mode button on the door until it returns to "Automatic". If this is
+            just a WiFi/device hiccup, the Zen17-wired SmartKey still works on its own.
+          title: "Doggie Door: RF replay offline — may need physical reset"
+          data:
+            push:
+              sound:
+                critical: 1
+                name: default
+                volume: 0.7
+            tag: petsafe-sniff-offline
+
+  - alias: "Doggie Door: CC1101 back online"
+    id: petsafe_sniff_recovered_alert
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.petsafe_sniff_online
+        from: "off"
+        to: "on"
+      - platform: state
+        entity_id: binary_sensor.petsafe_sniff_online
+        from: "unavailable"
+        to: "on"
+    condition:
+      # Only notify recovery if we had been alerting (door was expected open when it went down).
+      # Cheap heuristic: notify only when the switch is currently on.
+      - condition: state
+        entity_id: switch.doggie_door_1
+        state: "on"
+    action:
+      - service: notify.mobile_app_don_s_16
+        data:
+          message: "✅ Doggie door CC1101 back online."
+          title: "Doggie Door: RF replay recovered"
+          data:
+            tag: petsafe-sniff-offline
+            push:
+              sound: default

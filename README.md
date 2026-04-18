@@ -98,6 +98,12 @@ The SmartKey ID baked into `src/main.cpp` (`KEY_PATTERN_US`) is specific to one 
 - `docs/00-background.md` — the installation this was built for (original motivation, FCC findings, wiring constraints)
 - `docs/testing.md` — test procedure for a remote assistant (HTTP calls + HA automation checks)
 
+## Failure mode on power loss
+
+The PetSafe door itself **fails secure**: on any power loss and restore, the door boots into Locked mode and ignores all RF packets until someone physically presses the mode button on the door to return it to Automatic. Powering the CC1101 replay transmitter back up alone will not reopen the door. Put the door, the Zen17, and the ESP32 on UPS-backed power, and treat a "petsafe-sniff offline + door expected open" alert as "go press the door buttons" — not "remote reboot."
+
+The `ha/petsafe_replay.yaml` watchdog automation encodes this: when `binary_sensor.petsafe_sniff_online` is off/unavailable for 3 minutes AND `switch.doggie_door_1` is ON, it fires a critical push notification stating that physical reset may be required.
+
 ## FCC filing
 
 `FCC ID KE3-320084` — Radio Systems Corp (PetSafe parent). Test report at https://fcc.report/FCC-ID/KE3-320084. The filing confirms the SmartKey is a low-power 433 MHz transmitter (peak −82 dBm at 3 m) and also acts as a receiver; for the shipped product that probably means challenge-response, but a bench test on a SmartKey wired through a relay (as in this installation) showed unconditional transmission on battery connect — no challenge needed.
