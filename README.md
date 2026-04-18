@@ -98,6 +98,12 @@ The SmartKey ID baked into `src/main.cpp` (`KEY_PATTERN_US`) is specific to one 
 - `docs/00-background.md` — the installation this was built for (original motivation, FCC findings, wiring constraints)
 - `docs/testing.md` — test procedure for a remote assistant (HTTP calls + HA automation checks)
 
+## Known: ArduinoOTA library occasionally silent
+
+On at least one unit (ESP32 DevKit V1 + Arduino framework 3.20017) the `ArduinoOTA` server calls `begin()` but never responds to invitations on UDP 3232. HTTP `/status` and `ping` both work — the device is healthy, but OTA via `espota.py` or PlatformIO's `upload_protocol = espota` fails silently.
+
+The HTTP `/update?url=...` endpoint added in this firmware bypasses the Arduino library entirely and is the reliable update path. After the first serial flash, all subsequent updates should use `/update`. If you need to flash a pre-`/update` firmware and OTA is silent, plan for one serial flash to bootstrap.
+
 ## Failure mode on power loss
 
 The PetSafe door itself **fails secure**: on any power loss and restore, the door boots into Locked mode and ignores all RF packets until someone physically presses the mode button on the door to return it to Automatic. Powering the CC1101 replay transmitter back up alone will not reopen the door. Put the door, the Zen17, and the ESP32 on UPS-backed power, and treat a "petsafe-sniff offline + door expected open" alert as "go press the door buttons" — not "remote reboot."
