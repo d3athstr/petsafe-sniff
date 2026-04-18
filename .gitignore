@@ -1,0 +1,6 @@
+.pio/
+.vscode/
+.DS_Store
+
+# Credentials
+src/wifi_secrets.h

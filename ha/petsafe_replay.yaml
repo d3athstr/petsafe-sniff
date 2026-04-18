@@ -1,0 +1,51 @@
+# PetSafe SmartKey RF Replay — CC1101 sniffer/transmitter (petsafe-sniff ESP32)
+# Mirrors switch.doggie_door_1 state to the CC1101 TX, so any HA automation that
+# opens the door via the Zen17 also triggers the RF replay transmitter at the door.
+#
+# Device: petsafe-sniff.local (petsafe-sniff.local) — DMZ IoT ESP32 at the door.
+# HTTP endpoints: POST /key/on, /key/off, /key/once; GET /status; POST /update?url=
+
+rest_command:
+  petsafe_sniff_on:
+    url: "http://petsafe-sniff.local/key/on"
+    method: POST
+    timeout: 5
+  petsafe_sniff_off:
+    url: "http://petsafe-sniff.local/key/off"
+    method: POST
+    timeout: 5
+  petsafe_sniff_once:
+    url: "http://petsafe-sniff.local/key/once"
+    method: POST
+    timeout: 5
+
+binary_sensor:
+  - platform: rest
+    name: petsafe_sniff_online
+    resource: "http://petsafe-sniff.local/status"
+    value_template: "{{ value_json.tx_active is defined }}"
+    device_class: connectivity
+    scan_interval: 60
+
+automation:
+  - alias: "Doggie Door: mirror Zen17 ON to CC1101 TX"
+    id: petsafe_sniff_mirror_on
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: switch.doggie_door_1
+        from: "off"
+        to: "on"
+    action:
+      - service: rest_command.petsafe_sniff_on
+
+  - alias: "Doggie Door: mirror Zen17 OFF to CC1101 TX"
+    id: petsafe_sniff_mirror_off
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: switch.doggie_door_1
+        from: "on"
+        to: "off"
+    action:
+      - service: rest_command.petsafe_sniff_off
