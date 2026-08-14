@@ -2,7 +2,7 @@
 # Mirrors switch.doggie_door_1 state to the CC1101 TX, so any HA automation that
 # opens the door via the Zen17 also triggers the RF replay transmitter at the door.
 #
-# Device: petsafe-sniff.local (petsafe-sniff.local) — DMZ IoT ESP32 at the door.
+# Device: petsafe-sniff.local — DMZ IoT ESP32 at the door.
 # HTTP endpoints: POST /key/on, /key/off, /key/once; GET /status; POST /update?url=
 
 rest_command:
@@ -75,7 +75,7 @@ automation:
       - service: notify.mobile_app_don_s_16
         data:
           message: >
-            ⚠️ petsafe-sniff (petsafe-sniff.local) unreachable while switch.doggie_door_1 is ON.
+            ⚠️ petsafe-sniff unreachable while switch.doggie_door_1 is ON.
             The whole setup is on UPS, so if this is a power event the PetSafe door has
             FAILED SECURE — physical button reset at the door is required (powering the
             transmitter back up alone will NOT re-open it). Check power at the door, then
