@@ -1,0 +1,55 @@
+# PetSafe SmartKey RF Sniffer - text schematic
+# rev: as deployed
+# source: hand-authored; pin map matches src/main.cpp #defines and README Pinout
+# hw-noboard - no PCB, no KiCad netlist behind this
+
+PARTS (4)
+  U1     ESP32 DevKit V1, 30-pin                        pin numbers below are for this board
+  U2     CC1101 433 MHz transceiver, E07-style 8-pin    PartsBin catalogue part
+  E1     SMA antenna, 433 MHz
+  PS1    USB wall adapter, >= 500 mA
+
+NETS (8)
+  NET 3V3        U1.3V3       U2.2(VCC)
+      3.3 V ONLY. 5 V on this pin destroys the module. This is the single most
+      expensive mistake available on this build.
+  NET GND        U1.GND       U2.1(GND)     PS1.-
+  NET CSN        U1.GPIO5     U2.4(CSN)
+  NET SCK        U1.GPIO18    U2.5(SCK)
+  NET MOSI       U1.GPIO23    U2.6(MOSI)
+  NET MISO       U1.GPIO19    U2.7(MISO/GDO1)
+  NET GDO0       U1.GPIO4     U2.3(GDO0)
+      Doubles as the TX carrier line - driven as an output during replay,
+      read as an input during capture.
+  NET GDO2       U1.GPIO16    U2.8(GDO2)
+  NET RF         U2.ANT       E1.SMA
+
+RADIO
+  433.92 MHz OOK, 250 k sample captures in tools/*.cu8.
+  Target: PetSafe Electronic Pet Door SmartKey, FCC ID KE3-320084, model PAC00-11045.
+  To capture, place U2 within a few inches of the SmartKey.
+
+POWER
+  PS1     Use a wall adapter, not a power bank. Power banks auto-shut-off on the
+          ESP32's low idle draw, which presents as a device that "randomly dies".
+
+OPERATIONAL BEHAVIOUR THAT IS NOT A FAULT
+  THE DOOR FAILS SECURE. After any power loss and restore, the door boots into
+  Locked mode and ignores all RF packets until someone physically presses the
+  mode button on the door to return it to Automatic. Powering this transmitter
+  back up alone will NOT reopen it.
+  => Put the door, the Zen17 and this node on UPS-backed power, and treat
+     "petsafe-sniff offline + door expected open" as "go press the door buttons",
+     not "remote reboot".
+
+KNOWN DEFECT
+  On at least one unit (DevKit V1 + Arduino framework 3.20017) ArduinoOTA calls
+  begin() but never answers invitations on UDP 3232. HTTP /status and ping both
+  work - the device is healthy, but espota.py / upload_protocol = espota fails
+  silently. Flash over USB on that unit.
+
+HTTP INTERFACE
+  GET  /status      health + last capture
+  POST /key/once    single replay burst
+  POST /key/on      hold asserted
+  POST /key/off     release
