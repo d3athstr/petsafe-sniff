@@ -1,6 +1,6 @@
 # PetSafe RF Replay — Test Procedure for Claude.ai
 
-**Instructions for the other Claude:** Don is at the door. You are remote. Run these tests in order and write the results to `/mnt/DATA/Home/!Network Project/docs/petsafe-replay-test-results.md` (Don's NFS share, `nas.local:/mnt/DATA/Home/!Network Project/`). Don will read each step and report what happens physically at the door. For each test, capture: Don's observation, any HTTP/HA tool responses, and the timestamp.
+**Instructions for the remote operator:** one person is at the door, the other is remote. Run these tests in order and write the results to a shared `petsafe-replay-test-results.md`. The person at the door reads each step and reports what happens physically. For each test, capture: the observed behaviour at the door, any HTTP/HA tool responses, and the timestamp.
 
 ## Setup facts
 
